@@ -134,16 +134,9 @@ graph.add_edge("tools","chat")
 
 workflow = graph.compile()
 
-query = input("ask here: ")
-response = workflow.invoke({"messages":[HumanMessage(content=query)]})
-last_msg = response["messages"][-1]
 
-if isinstance(last_msg.content, list):
-    text = last_msg.content[0]["text"]
-else:
-    text = last_msg.content
 
-print(text)
+
 
 
 # AoA, CS-513 ka teacher kaun hai?
