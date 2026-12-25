@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG System Chat</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --user: #2563eb;
+      --bot: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .chat-app {
+      width: 100%;
+      max-width: 720px;
+      height: 88vh;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header h1 { font-size: 1.05rem; font-weight: 600; }
+    .status { font-size: 0.8rem; color: #4ade80; }
+
+    .messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 0.95rem;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user);
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--bot);
+    }
+
+    .msg.error {
+      align-self: flex-start;
+      background: #7f1d1d;
+      border: 1px solid #ef4444;
+    }
+
+    .input-bar {
+      display: flex;
+      gap: 10px;
+      padding: 14px;
+      border-top: 1px solid var(--border);
+      background: #0b1220;
+    }
+
+    .input-bar input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .input-bar input:focus { border-color: #60a5fa; }
+
+    .input-bar button {
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: none;
+      background: var(--user);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .input-bar button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-app">
+    <div class="header">
+      <h1>RAG System Assistant</h1>
+      <span class="status" id="statusText">Ready</span>
+    </div>
+
+    <div class="messages" id="messages">
+      <div class="msg bot">Ask me anything from your FAISS knowledge base (e.g., "Who teaches CS-513?").</div>
+    </div>
+
+    <form class="input-bar" id="chatForm">
+      <input
+        id="queryInput"
+        type="text"
+        placeholder="Type your question..."
+        autocomplete="off"
+        required
+      />
+      <button type="submit" id="sendBtn">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+
+    const form = document.getElementById("chatForm");
+    const input = document.getElementById("queryInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const messagesEl = document.getElementById("messages");
+    const statusEl = document.getElementById("statusText");
+
+    function appendMessage(text, role = "bot") {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return div;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const query = input.value.trim();
+      if (!query) return;
+
+      appendMessage(query, "user");
+      input.value = "";
+      input.disabled = true;
+      sendBtn.disabled = true;
+      statusEl.textContent = "Thinking...";
+
+      const loadingMsg = appendMessage("Retrieving answer...", "bot");
+
+      try {
+        const url = `${API_BASE}/chat?query=${encodeURIComponent(query)}`;
+        const res = await fetch(url);
+        const payload = await res.json();
+
+        loadingMsg.remove();
+
+        if (!res.ok || payload.status === "error") {
+          appendMessage(payload.message || "Request failed.", "error");
+        } else {
+          appendMessage(payload.data || "No response text returned.", "bot");
+        }
+      } catch (err) {
+        loadingMsg.remove();
+        appendMessage(`Network error: ${err.message}`, "error");
+      } finally {
+        input.disabled = false;
+        sendBtn.disabled = false;
+        statusEl.textContent = "Ready";
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>

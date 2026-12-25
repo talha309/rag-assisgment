@@ -7,11 +7,18 @@ from rag_system import workflow
 app = FastAPI(title="Rag System")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "https://your-frontend.vercel.app"],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=['*'],
     allow_headers=['*']
 )
+from fastapi.responses import FileResponse
+
+BASE_DIR = Path(__file__).resolve().parent
+
+@app.get("/ui")
+def serve_ui():
+    return FileResponse(BASE_DIR / "index.html")
 @app.get("/")
 def home():
     return {"message":"Welcome to Rag System"}
